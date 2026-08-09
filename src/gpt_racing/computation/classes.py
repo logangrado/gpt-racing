@@ -10,10 +10,12 @@ def resolve_driver_classes(config, name_df: pl.DataFrame) -> pl.DataFrame:
 
     If config.classes is None, all class columns are set to null.
 
-    Matching priority:
-    1. If DriverEntry has user_id → match by user_id
-    2. If DriverEntry has only name → exact match on display_name; raises ValueError if not found
-    3. Unmatched drivers → assigned the class with default=True, or raises ValueError if none
+    DriverEntry matches by exact display_name. Configured drivers absent from
+    the current race data are ignored, allowing season rosters to include
+    drivers who did not start a specific race.
+
+    Active race drivers not matched to a configured class are assigned the
+    class with default=True, or raise ValueError if no default exists.
     """
     if config.classes is None:
         return name_df.select("user_id").with_columns(
