@@ -11,8 +11,8 @@ The label is used by the caller to construct output filenames.
 
 import polars as pl
 
-from gpt_racing import render_tables
 from gpt_racing.config import RenderConfig
+from gpt_racing.rendering import tables as render_tables
 
 
 def race_result_htmls(df: pl.DataFrame, render_config: RenderConfig) -> list[tuple[str, str]]:

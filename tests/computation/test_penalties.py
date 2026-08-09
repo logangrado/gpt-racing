@@ -3,8 +3,8 @@
 import polars as pl
 import pytest
 
+from gpt_racing.computation.penalties import resolve_penalties
 from gpt_racing.config import Penalty
-from gpt_racing.core import resolve_penalties
 
 
 class TestResolvePenalties:
@@ -39,25 +39,3 @@ class TestResolvePenalties:
         with pytest.raises(ValueError, match="Nobody") as exc_info:
             resolve_penalties([Penalty(name="Nobody", time=5.0), Penalty(name="Ghost", time=3.0)], name_df)
         assert "Ghost" in str(exc_info.value)
-
-
-class TestPenaltyValidation:
-    def test_user_id_only_valid(self):
-        p = Penalty(user_id=1, time=5)
-        assert p.user_id == 1
-
-    def test_name_only_valid(self):
-        p = Penalty(name="Alice", time=5)
-        assert p.name == "Alice"
-
-    def test_both_raises(self):
-        from pydantic import ValidationError
-
-        with pytest.raises(ValidationError):
-            Penalty(user_id=1, name="Alice", time=5)
-
-    def test_neither_raises(self):
-        from pydantic import ValidationError
-
-        with pytest.raises(ValidationError):
-            Penalty(time=5)

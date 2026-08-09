@@ -3,7 +3,7 @@
 import pytest
 import polars as pl
 
-from gpt_racing.classes import resolve_driver_classes
+from gpt_racing.computation.classes import resolve_driver_classes
 from gpt_racing.config import DriverClass, DriverEntry, RatingConfig
 
 

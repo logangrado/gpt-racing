@@ -6,7 +6,7 @@ import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
 
-from gpt_racing import core
+from gpt_racing import pipeline
 from gpt_racing._testing import assert_object_equal, generate_data
 from gpt_racing.config import RatingConfig
 
@@ -39,7 +39,7 @@ class TestComputeRatings:
 
         generate_data(summary_data, fake_client)
 
-        rating_df, result_df = core.compute_ratings(config, client=fake_client)
+        rating_df, result_df = pipeline.run_pipeline(config, client=fake_client)
 
         # Check result dataframes
         assert_frame_equal(
@@ -128,7 +128,7 @@ class TestComputeRatings:
 
         generate_data(summary_data, fake_client)
 
-        rating_df, result_df = core.compute_ratings(
+        rating_df, result_df = pipeline.run_pipeline(
             config,
             client=fake_client,
         )
@@ -211,7 +211,7 @@ class TestPointsScoring:
 
         generate_data(summary_data, fake_client)
 
-        result = core.compute_ratings(config, client=fake_client)
+        result = pipeline.run_pipeline(config, client=fake_client)
 
         expected = {
             "ELO": [
@@ -370,7 +370,7 @@ class TestPointsScoring:
 
         generate_data(summary_data, fake_client)
 
-        result = core.compute_ratings(config, client=fake_client)
+        result = pipeline.run_pipeline(config, client=fake_client)
 
         expected = {
             "ELO": [
@@ -639,7 +639,7 @@ class TestPointsScoring:
 
         generate_data(summary_data, fake_client)
 
-        result = core.compute_ratings(config, client=fake_client)
+        result = pipeline.run_pipeline(config, client=fake_client)
 
         expected = {
             "ELO": [
@@ -1005,7 +1005,7 @@ class TestPointsScoring:
         ]
 
         generate_data(summary_data, fake_client)
-        result = core.compute_ratings(config, client=fake_client)
+        result = pipeline.run_pipeline(config, client=fake_client)
 
         expected = {
             "ELO": [
@@ -1195,7 +1195,7 @@ class _TestComputeRatings:
     def test_single_race(self, client):
         config = RatingConfig(**{"races": [{"subsession_id": 64681712}]})
 
-        result = core.compute_ratings(config, client=client)
+        result = pipeline.run_pipeline(config, client=client)
 
         assert_frame_equal(
             result,
@@ -1236,7 +1236,7 @@ class _TestComputeRatings:
             }
         )
 
-        result = core.compute_ratings(config, client=client)
+        result = pipeline.run_pipeline(config, client=client)
 
         assert_frame_equal(
             result,
@@ -1299,8 +1299,8 @@ class _TestComputeRatings:
         config0 = RatingConfig(**{"races": races})
         config1 = RatingConfig(**{"races": races[::-1]})
 
-        result0 = core.compute_ratings(config0, client)
-        result1 = core.compute_ratings(config1, client)
+        result0 = pipeline.run_pipeline(config0, client)
+        result1 = pipeline.run_pipeline(config1, client)
 
         assert_frame_equal(result0, result1)
 
@@ -1329,7 +1329,7 @@ class TestPenaltyByNameIntegration:
             }
         ]
         generate_data(summary_data, fake_client)
-        outputs = core.compute_ratings(config, client=fake_client)
+        outputs = pipeline.run_pipeline(config, client=fake_client)
         race_result = outputs["race_results"][0]
         # driver "b" (user_id=1) should have a 30s penalty, placing them last
         b_row = race_result.filter(pl.col("display_name") == "b")
@@ -1346,6 +1346,6 @@ class TestEmptyConfig:
             }
         )
 
-        outputs = core.compute_ratings(config, client=fake_client)
+        outputs = pipeline.run_pipeline(config, client=fake_client)
 
         assert outputs == {"race_results": [], "standings": [], "points": [], "ELO": []}

@@ -5,7 +5,7 @@ import datetime
 import polars as pl
 from polars.testing import assert_frame_equal
 
-from gpt_racing import _testing, core
+from gpt_racing import _testing, pipeline
 from gpt_racing._testing import assert_object_equal
 from gpt_racing.config import RatingConfig
 
@@ -79,7 +79,7 @@ class TestIntegration:
 
         _testing.generate_data(summary_data, fake_client)
 
-        result = core.compute_ratings(config, client=fake_client)
+        result = pipeline.run_pipeline(config, client=fake_client)
 
         _print_result(result)
 
@@ -241,7 +241,7 @@ class TestIntegration:
         ]
 
         _testing.generate_data(summary_data, fake_client)
-        result = core.compute_ratings(config, client=fake_client)
+        result = pipeline.run_pipeline(config, client=fake_client)
 
         # ── Race 1 results ───────────────────────────────────────────────────
         rr1 = {row["display_name"]: row for row in result["race_results"][0].to_dicts()}

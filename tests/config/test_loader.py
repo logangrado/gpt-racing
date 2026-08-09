@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from gpt_racing.cli.core import append_races_to_config
+from gpt_racing.config import append_races_to_config
 
 
 SAMPLE_CONFIG = textwrap.dedent("""\

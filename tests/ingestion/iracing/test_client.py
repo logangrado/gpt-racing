@@ -7,13 +7,13 @@ import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
 
-from gpt_racing import iracing_data
+from gpt_racing.ingestion.iracing.client import IracingClient
 
 
 class TestCachedIRClient:
     @pytest.mark.skip("not implemented")
     def test_result(self):
-        client = iracing_data.CachedIRClient()
+        client = IracingClient()
 
         x = client.result(63788123)
         import ipdb
@@ -159,12 +159,11 @@ class TestGetLeagueSessions:
 
     def _make_client(self, sessions):
         from unittest.mock import MagicMock
-        from gpt_racing.iracing_data import IracingDataClient
 
         mock_ir = MagicMock()
         mock_ir.league_season_sessions.return_value = {"sessions": sessions}
 
-        client = IracingDataClient.__new__(IracingDataClient)
+        client = IracingClient.__new__(IracingClient)
         client._client = mock_ir
         client._cust_id = 0
         return client

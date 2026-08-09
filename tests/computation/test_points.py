@@ -2,7 +2,7 @@
 
 import polars as pl
 from gpt_racing.config import PointsConfig
-from gpt_racing.scoring.points import compute_points_score
+from gpt_racing.computation.points import compute_points_score
 from polars.testing import assert_frame_equal
 
 

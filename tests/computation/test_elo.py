@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 from gpt_racing._testing import assert_frame_equal
 from gpt_racing.config import ELOConfig
-from gpt_racing.elo_mmr import ELOMMR
+from gpt_racing.computation.elo import ELOMMR
 
 
 class TestELOMMR:

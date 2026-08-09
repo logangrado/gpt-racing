@@ -4,7 +4,7 @@ import polars as pl
 from polars.testing import assert_frame_equal
 import pytest
 
-from gpt_racing.results import compute_results, infer_invalid_laps
+from gpt_racing.computation.results import compute_results, infer_invalid_laps
 
 
 class TestInferInvalidLapTimes:
