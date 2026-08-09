@@ -31,10 +31,7 @@ def resolve_driver_classes(config, name_df: pl.DataFrame) -> pl.DataFrame:
         for entry in driver_class.drivers:
             matched = name_df.filter(pl.col("display_name") == entry.name)
             if matched.is_empty():
-                raise ValueError(
-                    f"Driver name '{entry.name}' not found in race data. "
-                    f"Available names: {name_df['display_name'].to_list()}"
-                )
+                continue
             for user_id in matched["user_id"].to_list():
                 if user_id in assignments:
                     duplicates.setdefault(user_id, [assignments[user_id]]).append(driver_class.name)
