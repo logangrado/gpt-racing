@@ -52,6 +52,9 @@ def resolve_penalties(penalties: list[Penalty], name_df: pl.DataFrame) -> pl.Dat
 
 
 def _load_race_data(race_configs, client) -> Tuple[pl.DataFrame, pl.DataFrame]:
+    if not race_configs:
+        return pl.DataFrame(), pl.DataFrame()
+
     # Load lap data
     result_dfs = []
     name_data = []
@@ -160,6 +163,10 @@ def compute_ratings(config, client):
     """
     Compute ratings given a config
     """
+    if not config.races:
+        print("No races in config, nothing to compute.")
+        return {"race_results": [], "standings": [], "points": [], "ELO": []}
+
     # players = None
     # past_elo_df = None
     elo_mmr = ELOMMR(config.elo)
