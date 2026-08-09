@@ -42,7 +42,7 @@ gpt-racing currently fails when a class roster includes drivers who did not appe
 - [x] 1. Record the agreed plan and progress log in the task file.
 - [x] 2. Skip absent configured class roster entries during class resolution.
 - [x] 3. Update resolver documentation to match current schema and behavior.
-- [ ] 4. Update class resolver tests for skipped absent roster entries and retained active-driver validation.
+- [x] 4. Update class resolver tests for skipped absent roster entries and retained active-driver validation.
 - [ ] 5. Run focused and practical broader tests.
 - [ ] 6. Finalize the task file as a clean ADR.
 

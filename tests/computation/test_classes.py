@@ -36,14 +36,16 @@ def test_match_by_name():
     assert alice["class_color"][0] == "#ff0000"
 
 
-def test_name_not_found_raises():
+def test_configured_driver_absent_from_race_data_is_skipped():
     config = _make_config(
         classes=[
             DriverClass(name="Pro", symbol="P", color="#ff0000", drivers=[DriverEntry(name="Nonexistent")]),
+            DriverClass(name="Am", symbol="A", color="#0000ff", default=True),
         ],
     )
-    with pytest.raises(ValueError, match="Nonexistent"):
-        resolve_driver_classes(config, NAME_DF)
+    result = resolve_driver_classes(config, NAME_DF)
+
+    assert result["class_name"].to_list() == ["Am", "Am", "Am"]
 
 
 def test_default_class_assigned():
