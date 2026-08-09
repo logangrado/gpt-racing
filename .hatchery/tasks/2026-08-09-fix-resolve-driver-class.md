@@ -29,11 +29,22 @@ gpt-racing currently fails when a class roster includes drivers who did not appe
 
 ## Agreed Plan
 
-*(To be filled in after planning discussion)*
+1. Update this task file with the agreed plan and a checkbox progress log.
+2. Change `resolve_driver_classes()` so configured `DriverEntry.name` values absent from `name_df.display_name` are skipped instead of raising.
+3. Update the resolver docstring to match current schema and behavior: `DriverEntry` only supports `name`, absent configured season roster entries are ignored, and active unassigned race drivers still error when no default class exists.
+4. Update `tests/computation/test_classes.py`: replace the old `test_name_not_found_raises` expectation with a test proving absent configured drivers are skipped, and keep/adjust assertions that active race drivers without a default still raise.
+5. Run the focused class tests, and run the broader test suite if practical.
+6. Commit each completed step with a descriptive commit message, ticking the progress log after each step.
+7. On completion, convert the task file into the clean ADR format: mark status complete, add final summary, remove Agreed Plan and Progress Log, then commit that final task-file cleanup.
 
 ## Progress Log
 
-*(Steps will appear here once the plan is agreed)*
+- [x] 1. Record the agreed plan and progress log in the task file.
+- [ ] 2. Skip absent configured class roster entries during class resolution.
+- [ ] 3. Update resolver documentation to match current schema and behavior.
+- [ ] 4. Update class resolver tests for skipped absent roster entries and retained active-driver validation.
+- [ ] 5. Run focused and practical broader tests.
+- [ ] 6. Finalize the task file as a clean ADR.
 
 ## Summary
 
