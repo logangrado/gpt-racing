@@ -1335,3 +1335,17 @@ class TestPenaltyByNameIntegration:
         b_row = race_result.filter(pl.col("display_name") == "b")
         assert b_row["penalty"][0] == 30.0
         assert b_row["finish_position"][0] == 3
+
+
+class TestEmptyConfig:
+    def test_compute_ratings_with_no_races(self, fake_client):
+        config = RatingConfig.model_validate(
+            {
+                "races": [],
+                "points": {"points": [10, 5, 3]},
+            }
+        )
+
+        outputs = core.compute_ratings(config, client=fake_client)
+
+        assert outputs == {"race_results": [], "standings": [], "points": [], "ELO": []}
