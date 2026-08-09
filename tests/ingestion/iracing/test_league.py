@@ -1,6 +1,6 @@
 from unittest.mock import MagicMock
 
-from gpt_racing.league import fetch_new_races
+from gpt_racing.ingestion.iracing.league import fetch_new_races
 
 
 def _mock_client(sessions):

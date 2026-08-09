@@ -1,8 +1,8 @@
-from gpt_racing.iracing_data import IracingDataClient
+from gpt_racing.ingestion.iracing.client import IracingClient
 
 
 def fetch_new_races(
-    client: IracingDataClient,
+    client: IracingClient,
     league_id: int,
     season_id: int,
     existing_ids: set[int],

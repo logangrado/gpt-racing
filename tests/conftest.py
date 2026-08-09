@@ -31,9 +31,9 @@ def pytest_collection_modifyitems(items):
 
 @pytest.fixture(scope="session")
 def client():
-    from gpt_racing import iracing_data
+    from gpt_racing.ingestion.iracing import IracingClient
 
-    client = iracing_data.IracingDataClient()
+    client = IracingClient()
 
     return client
 

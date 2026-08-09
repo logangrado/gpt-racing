@@ -3,8 +3,8 @@
 import polars as pl
 import pytest
 
-from gpt_racing import output
 from gpt_racing.config import RenderConfig
+from gpt_racing.rendering import dispatch as output
 
 # ---------------------------------------------------------------------------
 # Minimal DataFrames sufficient to exercise the dispatch logic.

@@ -1,67 +1,31 @@
 #!/usr/bin/env python3
 
-import functools
 from typing import Tuple
 
 import polars as pl
 
-from gpt_racing import utils
-from gpt_racing.classes import resolve_driver_classes
-from gpt_racing.config import Penalty
-from gpt_racing.elo_mmr import ELOMMR
-
-# from great_tables import GT
-from gpt_racing.iracing_data import IracingDataClient
-from gpt_racing.results import compute_results, infer_invalid_laps
-from gpt_racing.scoring.points import compute_points_score
+from gpt_racing.computation.classes import resolve_driver_classes
+from gpt_racing.computation.elo import ELOMMR
+from gpt_racing.computation.penalties import resolve_penalties
+from gpt_racing.computation.points import compute_points_score
+from gpt_racing.computation.results import compute_results, infer_invalid_laps
+from gpt_racing.ingestion.models import IngestedRace
 
 
-def resolve_penalties(penalties: list[Penalty], name_df: pl.DataFrame) -> pl.DataFrame:
-    """Resolve a list of Penalty config objects to a user_id/time DataFrame.
-
-    Args:
-        penalties: Penalty entries from race config. Each has either ``user_id`` or ``name`` set.
-        name_df: Qualifying data for the race.
-            Columns: user_id (Int64), display_name (String)
-
-    Returns:
-        DataFrame with columns: user_id (Int64), time (Float64)
-
-    Raises:
-        ValueError: If any name-based penalties cannot be matched. All unresolved names are
-            reported together.
-    """
-    rows = []
-    missing = []
-    for p in penalties:
-        if p.user_id is not None:
-            rows.append({"user_id": p.user_id, "time": p.time})
-        else:
-            matched = name_df.filter(pl.col("display_name") == p.name)
-            if matched.is_empty():
-                missing.append(p.name)
-            else:
-                for user_id in matched["user_id"].to_list():
-                    rows.append({"user_id": user_id, "time": p.time})
-    if missing:
-        raise ValueError(
-            f"Penalty driver name(s) not found in race data: {missing}. "
-            f"Available names: {name_df['display_name'].to_list()}"
-        )
-    return pl.DataFrame(rows, schema={"user_id": pl.Int64, "time": pl.Float64})
-
-
-def _load_race_data(race_configs, client) -> Tuple[pl.DataFrame, pl.DataFrame]:
-    if not race_configs:
+def compute_race_results(ingested_races: list[IngestedRace]) -> Tuple[pl.DataFrame, pl.DataFrame]:
+    """Compute per-race results from already-ingested race data. Pure computation —
+    no client reference here; ingestion has already happened."""
+    if not ingested_races:
         return pl.DataFrame(), pl.DataFrame()
 
-    # Load lap data
     result_dfs = []
     name_data = []
     session_metadata = []
 
-    for i, race_config in enumerate(race_configs):
-        race_result_df = client.get_race_result(race_config.subsession_id)
+    for i, ingested in enumerate(ingested_races):
+        race_config = ingested.race_config
+        race_result_df = ingested.race_result_df
+
         session_metadata += [
             {
                 "subsession_id": race_config.subsession_id,
@@ -70,8 +34,7 @@ def _load_race_data(race_configs, client) -> Tuple[pl.DataFrame, pl.DataFrame]:
         ]
 
         # Load lap time DF
-        lap_df = client.get_lap_data(race_config.subsession_id)
-        lap_df = lap_df.rename(
+        lap_df = ingested.lap_df.rename(
             {
                 "cust_id": "user_id",
                 "lap_number": "lap",
@@ -88,8 +51,7 @@ def _load_race_data(race_configs, client) -> Tuple[pl.DataFrame, pl.DataFrame]:
         lap_df = infer_invalid_laps(lap_df)
 
         # Compute results
-        qualy_df = client.get_qualy_result(race_config.subsession_id)
-        qualy_df = qualy_df.rename(
+        qualy_df = ingested.qualy_df.rename(
             {
                 "cust_id": "user_id",
             }
@@ -126,23 +88,10 @@ def _load_race_data(race_configs, client) -> Tuple[pl.DataFrame, pl.DataFrame]:
     name_df = pl.concat(name_data).unique()
 
     session_mdf = pl.DataFrame(session_metadata)
-    # session_mdf = session_mdf.with_columns(pl.col("session_end_time").cast(pl.Date).alias("session_end_time"))
 
     result_df = result_df.join(session_mdf["subsession_id", "session_end_time"], how="left", on="subsession_id")
 
     return result_df, name_df
-
-
-def _compute_elo_previous_seasons(elo_config, client, elo_mmr):
-    all_races = functools.reduce(lambda x, y: x + y, [x.races for x in elo_config.previous_seasons])
-
-    result_df, name_df = _load_race_data(all_races, client)
-
-    for subsession_id in result_df["subsession_id"].unique():
-        this_contest_df = result_df.filter(pl.col("subsession_id") == subsession_id)
-        elo_mmr = _compute_elo_from_result_df(this_contest_df, elo_config, elo_mmr, name_df)
-
-    return elo_mmr
 
 
 def _compute_elo_from_result_df(result_df: pl.DataFrame, elo_config, elo_mmr, name_df):
@@ -151,30 +100,25 @@ def _compute_elo_from_result_df(result_df: pl.DataFrame, elo_config, elo_mmr, na
     )
 
     elo_mmr.update(contest_df, name_df)
-    # elo_df, elo_state = compute_elo_mmr(contest_df, elo_config, elo_state)
-    # elo_df = pl.DataFrame(elo_df).rename({"contest_id": "subsession_id"})
-
-    # elo_mmr.update(contest_df)
 
     return elo_mmr
 
 
-def compute_ratings(config, client):
+def prime_elo_from_previous_seasons(elo_config, ingested_races: list[IngestedRace], elo_mmr: ELOMMR) -> ELOMMR:
+    """Fold previously-ingested seasons' races into `elo_mmr` before the current season starts."""
+    result_df, name_df = compute_race_results(ingested_races)
+
+    for subsession_id in result_df["subsession_id"].unique():
+        this_contest_df = result_df.filter(pl.col("subsession_id") == subsession_id)
+        elo_mmr = _compute_elo_from_result_df(this_contest_df, elo_config, elo_mmr, name_df)
+
+    return elo_mmr
+
+
+def compute_standings(config, result_df: pl.DataFrame, name_df: pl.DataFrame, elo_mmr: ELOMMR) -> dict:
     """
-    Compute ratings given a config
+    Compute points/ELO standings from already-computed race results.
     """
-    if not config.races:
-        print("No races in config, nothing to compute.")
-        return {"race_results": [], "standings": [], "points": [], "ELO": []}
-
-    # players = None
-    # past_elo_df = None
-    elo_mmr = ELOMMR(config.elo)
-
-    if config.elo and config.elo.previous_seasons:
-        elo_mmr = _compute_elo_previous_seasons(config.elo, client, elo_mmr)
-
-    result_df, name_df = _load_race_data(config.races, client)
     class_df = resolve_driver_classes(config, name_df)
     race_points_type_df = pl.DataFrame(
         [
@@ -278,7 +222,6 @@ def compute_ratings(config, client):
                 ),
                 on="user_id",
             )
-            # .join(points_summary_df.rename({"points": "points_total", "rank": "points_rank"}), on="user_id")
             .join(
                 current_elo_df.select("user_id", "rating", "rank", "rank_change", "num_contests").rename(
                     {"rank": "rating_rank", "num_contests": "num_races", "rank_change": "rating_rank_change"}

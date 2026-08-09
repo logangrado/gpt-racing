@@ -8,9 +8,9 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from gpt_racing import render_tables
+from gpt_racing.rendering import tables as render_tables
 
-REF_BASE_PATH = Path(__file__).parent / "data" / "ref"
+REF_BASE_PATH = Path(__file__).parent.parent / "data" / "ref"
 
 
 def _compare_files(actual, expected):
