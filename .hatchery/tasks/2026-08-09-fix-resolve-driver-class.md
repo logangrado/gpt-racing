@@ -1,6 +1,6 @@
 # Task: fix-resolve-driver-class
 
-**Status**: in-progress
+**Status**: complete
 **Branch**: hatchery/fix-resolve-driver-class
 **Created**: 2026-08-09 11:53
 
@@ -27,27 +27,24 @@ gpt-racing currently fails when a class roster includes drivers who did not appe
   Also check the comment/schema mismatch: the docstring says DriverEntry can match by user_id, but config.py::DriverEntry currently only has
   name, and resolve_driver_classes() only matches by name.
 
-## Agreed Plan
+## Context
 
-1. Update this task file with the agreed plan and a checkbox progress log.
-2. Change `resolve_driver_classes()` so configured `DriverEntry.name` values absent from `name_df.display_name` are skipped instead of raising.
-3. Update the resolver docstring to match current schema and behavior: `DriverEntry` only supports `name`, absent configured season roster entries are ignored, and active unassigned race drivers still error when no default class exists.
-4. Update `tests/computation/test_classes.py`: replace the old `test_name_not_found_raises` expectation with a test proving absent configured drivers are skipped, and keep/adjust assertions that active race drivers without a default still raise.
-5. Run the focused class tests, and run the broader test suite if practical.
-6. Commit each completed step with a descriptive commit message, ticking the progress log after each step.
-7. On completion, convert the task file into the clean ADR format: mark status complete, add final summary, remove Agreed Plan and Progress Log, then commit that final task-file cleanup.
+`DriverEntry` currently supports `name` only. `resolve_driver_classes()` exact-matches that value against `name_df.display_name`; it does not support `user_id` matching despite the old resolver docstring saying it did.
 
-## Progress Log
-
-- [x] 1. Record the agreed plan and progress log in the task file.
-- [x] 2. Skip absent configured class roster entries during class resolution.
-- [x] 3. Update resolver documentation to match current schema and behavior.
-- [x] 4. Update class resolver tests for skipped absent roster entries and retained active-driver validation.
-- [x] 5. Run focused and practical broader tests.
-- [ ] 6. Finalize the task file as a clean ADR.
+Class configs are season-level rosters, while `name_df` is race-level data. A configured class entry can therefore be valid for the season even when that driver did not start the currently loaded race.
 
 ## Summary
 
-*(Fill in on completion — then remove Agreed Plan and Progress Log above.
-Cover: key decisions made, patterns established, files changed, gotchas,
-and anything a future agent working in this repo should know.)*
+`src/gpt_racing/computation/classes.py` now skips configured class roster entries that are absent from the current race data. This lets season rosters include drivers who did not appear in an individual race.
+
+The existing active-driver validation remains responsible for race participants who do not resolve to any class: if no default class exists, active drivers from `name_df` that were not assigned still raise `ValueError("Drivers not assigned to any class...")`.
+
+The resolver docstring was corrected to describe the current schema and behavior: class entries match by exact `display_name`, absent configured entries are ignored, and default/no-default handling applies only to active race drivers.
+
+`tests/computation/test_classes.py` now covers the skip behavior by configuring a nonexistent driver alongside a default class and asserting all active race drivers receive the default class. The previous no-default test still covers active unassigned drivers raising.
+
+Verification:
+
+- `PYTHONPATH=src /home/hatchery/.venv/bin/python -m pytest tests/computation/test_classes.py` passed: 7 passed.
+- `PYTHONPATH=src /home/hatchery/.venv/bin/python -m pytest tests/computation` passed: 30 passed, 3 skipped.
+- Full `uv run pytest tests -k "not integration"` could not run in this container because dependency sync/build requires a compiler for native packages (`jsonnet` needs `c++`; `great-tables` dependency `multimark` needs `cc`) and the container user cannot install system packages.
